@@ -6,7 +6,7 @@
 // a sensory detail (phone in the fridge, one shoe on), closing on the lost
 // hours in between. The alarm is the stock excuse; the fridge is the twist.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const EXCUSE =
@@ -21,6 +21,9 @@ function sentenceCount(text: string): number {
 }
 
 function main(): void {
+  if (EXCUSE.length === 0) {
+    throw new Error("Excuse must be non-empty.");
+  }
   if (EXCUSE.length < 1 || EXCUSE.length > 140) {
     throw new Error(`Excuse is ${EXCUSE.length} characters, must be 1-140.`);
   }
@@ -34,6 +37,20 @@ function main(): void {
   mkdirSync(outDir, { recursive: true });
   const outPath = join(outDir, "entry.txt");
   writeFileSync(outPath, EXCUSE, "utf8");
+  // Post-write self-check: the output file must exist, be non-empty, and
+  // read back byte-identical to what was written. Reported on stderr so
+  // stdout (and the written file) stay exactly as before.
+  if (!existsSync(outPath)) {
+    throw new Error(`Output file was not created: ${outPath}`);
+  }
+  const size = statSync(outPath).size;
+  if (size === 0) {
+    throw new Error(`Output file is empty: ${outPath}`);
+  }
+  if (readFileSync(outPath, "utf8") !== EXCUSE) {
+    throw new Error(`Output file does not match the excuse: ${outPath}`);
+  }
+  console.error(`Verified ${outPath}: ${size} bytes, ${EXCUSE.length} characters`);
   console.log(`Wrote ${EXCUSE.length} characters to ${outPath}`);
   console.log(EXCUSE);
 }

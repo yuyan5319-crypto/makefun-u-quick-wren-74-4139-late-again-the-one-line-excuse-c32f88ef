@@ -12,7 +12,24 @@ import { join } from "node:path";
 const EXCUSE =
   "I set my alarm for 6:00, snoozed it once, and woke at 9:47 with my phone in the fridge, one shoe on, and no idea what happened between.";
 
+// The gate: /output/entry.txt must be UTF-8 text of 1 to 140 characters,
+// one sentence. Count sentence ends the way the rules count them — a
+// [.!?] followed by whitespace or end of text — so a period inside a
+// time like 6:00 never counts as a sentence break.
+function sentenceCount(text: string): number {
+  return (text.match(/[.!?](?:\s|$)/g) ?? []).length;
+}
+
 function main(): void {
+  if (EXCUSE.length < 1 || EXCUSE.length > 140) {
+    throw new Error(`Excuse is ${EXCUSE.length} characters, must be 1-140.`);
+  }
+  if (sentenceCount(EXCUSE) !== 1) {
+    throw new Error(`Excuse must be exactly one sentence.`);
+  }
+  if (EXCUSE.trim().length === 0) {
+    throw new Error("Excuse must not be only whitespace.");
+  }
   const outDir = process.env.OUTPUT_DIR ?? "/output";
   mkdirSync(outDir, { recursive: true });
   const outPath = join(outDir, "entry.txt");
